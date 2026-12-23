@@ -74,7 +74,7 @@ so the product needs no multiplications at all.
 | 1 | `int8` fragments (16×16×16), 32×32 output tile, 4 warps |
 | 2 | `int4` fragments (8×8×32), 8 SNPs packed per 32-bit word, 16 warps |
 | 3 | V2 + transposed tile staged in shared memory so both the `D_ij` and `D_ji` stores are coalesced |
-| 4 / 5 / 6 | V3 with 40×40 / 24×24 / 16×16 output tiles (800 / 256 / 128 threads per block) |
+| 4 / 5 / 6 | V3 with 40×40 / 24×24 / 16×16 output tiles (800 / 288 / 128 threads per block) |
 
 ### Baseline (`src/cublas_baseline.cu`)
 
@@ -85,6 +85,8 @@ so the product needs no multiplications at all.
 Requirements: CUDA toolkit with `nvcc` and cuBLAS, and a GPU with compute capability ≥ 7.5 (the `int4` WMMA path needs Turing or newer; results above are from an RTX 2080 Ti). Nsight Systems (`nsys`) is optional.
 
 ```bash
+make                                     # builds the three programs into ./bin
+
 # arguments: M (SNPs)  N (individuals)  VARIANT  PERF  PRINT
 ./bin/snp_bits         8192 8192 6 1 0   # bit-encoded V6, 10 timed runs
 ./bin/snp_tensor_cores 8192 8192 4 1 0   # Tensor Core V4, 10 timed runs
@@ -95,14 +97,14 @@ scripts/run.sh tensor_cores 8192 8192 4  # same, building on demand and profilin
 
 * `PERF=1` runs 10 repetitions and prints mean / std; `PERF=0` runs once.
 * `PRINT=1` dumps the input and distance matrices (only sensible for small sizes).
-* `M` and `N` must be multiples of 32; the `int4` variants additionally require `M % 32 == 0`. Non-square inputs are supported.
+* `M` and `N` must be multiples of 32. Non-square inputs are supported.
 * The input is a random `{0,1,2}` matrix generated inside each program; every run prints `‖D − D_cublas‖₂`, which must be `0`.
 
 ## Repository layout
 
 ```
 src/        CUDA sources (bits, Tensor Cores, cuBLAS baseline)
-scripts/    run helper, Slurm example, plotting, synthetic data generator
+scripts/    run helper, Slurm example, plotting
 results/    timings.csv  (mean/std per implementation, variant and size)
 figures/    plots generated from results/timings.csv
 ```
